@@ -1,146 +1,122 @@
-# 🔬 Deep Research Agent
+# Deep Research Agent
 
-> **An Autonomous Multi-Agent Literature, Fact-Checking & Web Intelligence System built with LangGraph, Google Gemini, and Tavily.**
+Deep Research Agent is a final-year project that turns a research question into a cited report and a system description into an editable architecture diagram. The React dashboard shows research progress in real time, stores reports locally, and exports figures for use in project reports.
 
----
+## What it does
 
-## 🌟 Overview
+| Feature | What you can do |
+| --- | --- |
+| Live research | Choose a research depth, report format, tone, and search engine. Watch the agent plan queries, discover sources, extract text, and stream a draft. |
+| Research notebook | Reopen saved reports and their sources. Copy Markdown, download a Markdown file, or print to PDF. |
+| Architecture Diagram | Describe a system or process, generate a Mermaid flowchart, edit its source, and switch between horizontal and vertical layout. |
+| Figure export | Download SVG or PNG, or use **Print / PDF** for an A4 figure with the selected orientation. |
+| Model configuration | Use OpenAI, Gemini, Groq, DeepSeek, or a local Ollama model. |
+| Dashboard themes | Switch between Orange and Black. |
 
-**Deep Research Agent** is an enterprise- and academic-grade autonomous research platform. Unlike standard single-turn LLM prompts or naive retrieval-augmented generation (RAG), this system orchestrates a **hierarchical, cyclic state machine** across specialized autonomous agents to scope topics, clarify ambiguities, execute parallel web searches, and synthesize comprehensive, citation-backed executive research reports.
-
----
-
-## 🏛️ Multi-Agent Architecture
-
-The architecture is implemented in **LangGraph**, combining deterministic structured outputs with dynamic multi-agent execution loops:
+## System architecture
 
 ```mermaid
-graph TD
-    START([User Topic / Query]) --> Scoping[1. Scoping Agent]
-    Scoping -->|Ambiguous Request| Clarify[Clarify with User]
-    Clarify -->|User Clarification| Scoping
-    Scoping -->|Requirements Validated| Brief[2. Research Brief Formulator]
-    Brief --> Supervisor[3. Lead Supervisor Orchestrator]
-    
-    subgraph Parallel_Research [Parallel Autonomous Research Subgraph]
-        Supervisor -->|Topic 1| R1[Researcher Worker 1 + Tavily]
-        Supervisor -->|Topic 2| R2[Researcher Worker 2 + Tavily]
-        Supervisor -->|Topic N| RN[Researcher Worker N + Tavily]
-        R1 -->|Extracted Findings| Supervisor
-        R2 -->|Extracted Findings| Supervisor
-        RN -->|Extracted Findings| Supervisor
-    end
-    
-    Supervisor -->|Stopping Condition Met| Synthesis[4. Final Report Synthesizer]
-    Synthesis --> END([Comprehensive Research Report])
+flowchart LR
+    User["Researcher"] --> UI["React dashboard"]
+    UI -->|"WebSocket events"| Research["FastAPI research pipeline"]
+    UI -->|"HTTP requests"| API["FastAPI reports, settings and diagrams"]
+    Research -->|"Search and fetch"| Web["Search engines and web sources"]
+    Research -->|"Plan and synthesize"| Model["Configured language model"]
+    API -->|"Generate diagram structure"| Model
+    Research -->|"Save completed report"| DB[("Local SQLite")]
+    API -->|"Read reports and settings"| DB
+    API -->|"Return Mermaid source"| UI
+    UI --> Mermaid["Mermaid preview and figure export"]
 ```
 
-### The 5 Pipeline Components:
+## Research workflow
 
-1. **🎯 Scoping Agent (`clarify_with_user`)**: Evaluates user prompts using structured Pydantic schemas. If a query is overly ambiguous, it halts and interactively requests clarification from the user rather than hallucinating.
-2. **📋 Research Brief Formulator (`write_research_brief`)**: Transforms conversation history into an exhaustive, structured research brief with temporal grounding and explicit validation criteria.
-3. **⚙️ Supervisor Orchestrator (`supervisor_agent`)**: Analyzes the brief and coordinates autonomous research sub-tasks.
-4. **🔍 Parallel Researcher Units (`researcher_agent`)**: Dispatches concurrent research tasks with Tavily Search and ReAct reasoning to gather evidence and compress raw findings.
-5. **✍️ Final Report Synthesizer (`final_report_generation`)**: Ingests all deduplicated notes and compiles an academic-grade markdown report complete with executive summary, comparative analysis, and citations.
+```mermaid
+flowchart TD
+    Question["Enter a research question"] --> Plan["Plan focused search queries"]
+    Plan --> Find["Search and deduplicate URLs"]
+    Find --> Read["Extract page text or use search snippets"]
+    Read --> Draft["Stream the report draft"]
+    Draft --> Limit{"Model reached its output limit?"}
+    Limit -->|Yes| Continue["Request a continuation"]
+    Continue --> Draft
+    Limit -->|No| Closing{"Conclusion and references present?"}
+    Closing -->|Yes| Save["Save report in the notebook"]
+    Closing -->|No| Error["Show an error"]
+```
 
----
+The app supports DuckDuckGo, Tavily, arXiv, and Wikipedia. DuckDuckGo works without a search API key. Groq report synthesis uses shorter evidence excerpts and a smaller output budget to reduce request-size failures.
 
-## 💻 Streamlit Web Application
+## Architecture diagrams
 
-The project includes an interactive, professional **Streamlit** user interface:
+1. Open **Architecture Diagram** in the dashboard.
+2. Describe the components or stages and how they connect. For example, ask for a game development workflow with planning, production, QA, release, and a feedback loop from testing.
+3. Generate the flowchart, pick **Horizontal** or **Vertical**, and expand **Edit Mermaid source** to refine labels or connections.
+4. Export SVG for a scalable figure, PNG for broad document compatibility, or a one-page PDF through the print dialog.
 
-- **Sidebar Configuration Panel**:
-  - **🔧 Models Configuration**: Independent selection for Final Report Generation and Supervisor orchestration models (`gemini-3.5-flash-lite`, `gemini-2.5-flash`).
-  - **🔍 Search & Research Parameters**:
-    - Toggle *Allow Clarification Questions*
-    - Slider *Max Concurrent Researchers* (1 – 5)
-    - Slider *Supervisor Max Iterations* (1 – 5)
-    - Slider *Max Tool Calls / Researcher* (1 – 10)
-  - **🔑 Live Service Status**: Real-time validation badges for Gemini and Tavily API credentials.
-- **Main Research Studio**:
-  - Suggested topic pills for quick testing.
-  - Live progress cards tracking each agent stage in real time.
-  - Interactive clarification dialog if the scoping agent requests more details.
-  - Final report reader with execution KPIs (Elapsed Time, Evidence Units, Word Count) and **📥 Download (.md)** support.
-- **Architecture Presentation Tab**:
-  - Embedded Mermaid architecture diagram and theoretical breakdown for academic evaluations and project guide reviews.
-- **Session History Tab**:
-  - Search history persisted locally for quick review and report export.
+```mermaid
+flowchart LR
+    Prompt["System description"] --> Graph["Model returns components and connections"]
+    Graph --> Source["Backend converts the graph to Mermaid"]
+    Source --> Preview["Preview and edit"]
+    Preview --> Export["SVG, PNG or Print / PDF"]
+```
 
----
+**Load example** lets you try editing and exporting without configuring a model.
 
-## 🚀 Quick Start
+## Run locally
 
-### 1. Prerequisites
-- Python 3.10+
-- [uv](https://github.com/astral-sh/uv) (recommended) or standard Python `venv`
-- Google Gemini API Key: [Google AI Studio](https://aistudio.google.com/app/apikey)
-- Tavily API Key: [Tavily Search](https://app.tavily.com)
+You need Python 3.10 or later. To rebuild the frontend from source, use Node.js 22 and pnpm 10.
 
-### 2. Installation
+### Windows PowerShell
 
-Clone the repository:
+```powershell
+git clone https://github.com/Balavishvas/DeepResearchAgent.git
+cd DeepResearchAgent
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+### macOS or Linux
+
 ```bash
 git clone https://github.com/Balavishvas/DeepResearchAgent.git
 cd DeepResearchAgent
+python3 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements.txt
+.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Install dependencies using `uv`:
+Open the [dashboard](http://127.0.0.1:8000/) or the [API documentation](http://127.0.0.1:8000/docs). FastAPI serves the production frontend from `backend/static/`.
+
+### Configure a model
+
+Open **Settings**, select a provider, and enter its API key and model name. For Ollama, start the local Ollama server and enter its URL and an installed model. You can also copy [`.env.example`](.env.example) to `.env` and configure your defaults there.
+
+Research can produce a template-based local draft when cloud synthesis is unavailable. Prompt-based diagram generation requires a working model configuration. The app displays numbered citations for source traceability. Review source passages before relying on a claim or a benchmark.
+
+### Frontend development
+
+Keep the backend running on port 8000. In a second terminal:
+
 ```bash
-uv sync
+cd frontend
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-### 3. Environment Configuration
+Open the [Vite dev server](http://127.0.0.1:5173/). Its development proxy forwards API and WebSocket requests to FastAPI. Run `pnpm build` from `frontend/` to refresh `backend/static/`.
 
-Copy the example environment file and add your API keys:
-```bash
-cp .env.example .env
-```
+## Repository layout
 
-Edit `.env`:
-```env
-GOOGLE_API_KEY=your_gemini_api_key_here
-TAVILY_API_KEY=your_tavily_api_key_here
-```
+| Path | Purpose |
+| --- | --- |
+| [`backend/agent/`](backend/agent/) | Query planning, search, page extraction, report synthesis, and diagram generation |
+| [`backend/api/`](backend/api/) | HTTP and WebSocket endpoints |
+| [`backend/llm/`](backend/llm/) | Model provider integration and streaming |
+| [`backend/storage/`](backend/storage/) | SQLite reports and settings |
+| [`frontend/src/`](frontend/src/) | React dashboard, notebook, report viewer, and diagram workspace |
+| [`backend/static/`](backend/static/) | Built dashboard served by FastAPI |
 
-### 4. Launch the Application
-
-Run the Streamlit application:
-```bash
-uv run streamlit run app.py
-```
-
-The application will be accessible at `http://localhost:8501`.
-
----
-
-## 📂 Project Structure
-
-```
-DeepResearchAgent/
-├── app.py                      # Streamlit interactive application
-├── deep_research/
-│   ├── agents/
-│   │   ├── __init__.py         # Agent exports
-│   │   ├── scoping_agent.py    # Clarification and Research Brief agent
-│   │   ├── supervisor_agent.py # Lead supervisor & parallel researcher graph
-│   │   ├── research_agent.py   # ReAct Tavily web search agent
-│   │   └── full_agent.py       # Compiled end-to-end LangGraph pipeline
-│   ├── prompt.py               # Prompt templates & guidelines
-│   ├── state.py                # Pydantic schemas & TypedDict state definitions
-│   └── utils.py                # Search tools & formatting utilities
-├── notebooks/                  # Interactive development & testing notebooks
-├── pyproject.toml              # Project dependencies and packaging
-└── README.md                   # Project documentation
-```
-
----
-## To run this
-cd d:\DeepResearchAgent\DeepResearchAgent
-.\.venv\Scripts\Activate.ps1
-python -m http.server 8000
-http://localhost:8000
-
-## 📜 License
-
-This project is licensed under the MIT License.
+The app creates its SQLite database on startup. Keep the local database and `.env` private because they can contain saved reports or API credentials.

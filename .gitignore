@@ -1,19 +1,31 @@
-# Python-generated files
+# Python
 __pycache__/
-*.py[oc]
-build/
-dist/
-wheels/
-*.egg-info
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+*.env
+.env.*
+!.env.example
 
-# Virtual environments
-.venv
+# Database & Runtime Data
+backend/data/
 
-# Environment variables / API keys
-.env
-.env.local
-.env.*.local
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/node_modules/
+.npm
+.pnpm-store
+*.tsbuildinfo
 
-# Runtime local data & history
-data_history.json
-.ipynb_checkpoints/
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
