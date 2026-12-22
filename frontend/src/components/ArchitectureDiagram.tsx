@@ -64,7 +64,7 @@ export function ArchitectureDiagram({ onOpenSettings }: { onOpenSettings: () => 
   const [prompt, setPrompt] = useState('');
   const [title, setTitle] = useState('');
   const [source, setSource] = useState('');
-  const [preview, setPreview] = useState<{ source: string; url: string; blob: Blob } | null>(null);
+  const [preview, setPreview] = useState<{ source: string; url: string; svg: string } | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationError, setGenerationError] = useState('');
   const [previewError, setPreviewError] = useState('');
@@ -92,7 +92,7 @@ export function ArchitectureDiagram({ onOpenSettings }: { onOpenSettings: () => 
         if (cancelled) return;
         const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
         url = URL.createObjectURL(blob);
-        setPreview({ source, url, blob });
+        setPreview({ source, url, svg });
       } catch {
         if (!cancelled) setPreviewError('Could not render this flowchart. Check the Mermaid source and try again.');
       }
@@ -212,9 +212,21 @@ export function ArchitectureDiagram({ onOpenSettings }: { onOpenSettings: () => 
                     Vertical
                   </button>
                 </div>
-                <button type="button" className={actionClass} disabled={!currentPreview} onClick={() => currentPreview && download(currentPreview.blob, `${filename}.svg`)}>
-                  <Download className="h-4 w-4" aria-hidden="true" /> SVG
-                </button>
+                {currentPreview ? (
+                  <a className={actionClass} href={currentPreview.url} download={`${filename}.svg`}
+                    onClick={() => setExportMessage('SVG download requested. If your browser blocks it, use Copy SVG.')}>
+                    <Download className="h-4 w-4" aria-hidden="true" /> SVG
+                  </a>
+                ) : <button type="button" disabled className={actionClass}>SVG</button>}
+                <button type="button" className={actionClass} disabled={!currentPreview} onClick={async () => {
+                  if (!currentPreview) return;
+                  try {
+                    await navigator.clipboard.writeText(currentPreview.svg);
+                    setExportMessage('SVG copied. Paste into a text file and save it with the .svg extension.');
+                  } catch {
+                    setExportMessage('Clipboard unavailable. Use the SVG link to save the image.');
+                  }
+                }}>Copy SVG</button>
                 <button type="button" className={actionClass} disabled={!currentPreview} onClick={exportPng}>
                   <Download className="h-4 w-4" aria-hidden="true" /> PNG
                 </button>
@@ -233,6 +245,7 @@ export function ArchitectureDiagram({ onOpenSettings }: { onOpenSettings: () => 
               </p>
             )}
           </div>
+          <p role="status" className="no-print text-sm text-ink-muted">{exportMessage}</p>
           <details className="no-print min-w-0 rounded-xl border border-ink-border-subtle bg-paper-card p-4">
             <summary className="cursor-pointer font-semibold">Edit Mermaid source</summary>
             <label htmlFor="architecture-source" className="sr-only">Mermaid source</label>
@@ -254,7 +267,7 @@ export function ArchitectureDiagram({ onOpenSettings }: { onOpenSettings: () => 
                   setExportMessage('Could not access the clipboard. You can select and copy the source above.');
                 }
               }}>Copy Mermaid</button>
-              <p role="status" className="text-sm text-ink-muted">{exportMessage}</p>
+
             </div>
           </details>
         </div>

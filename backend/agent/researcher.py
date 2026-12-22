@@ -79,7 +79,7 @@ class DeepResearchAgent:
             # Brief non-blocking yield
             await asyncio.sleep(0.05)
 
-        await self.emit("log", f"Discovered {len(raw_sources)} authoritative sources across the web.")
+        await self.emit("log", f"Discovered {len(raw_sources)} candidate sources across the web.")
 
         # 3. Web Scraping & Content Ingestion Phase
         await self.emit("status", "scraping")
@@ -88,23 +88,14 @@ class DeepResearchAgent:
         urls_to_scrape = [s["url"] for s in raw_sources]
         scraped_docs = await scraper.scrape_batch(urls_to_scrape)
 
-        # Merge scraped text into sources
-        valid_sources = []
+        extracted = []
         for src, doc in zip(raw_sources, scraped_docs):
-            if doc.get("success") and doc.get("text"):
-                src["text"] = doc["text"]
-                src["word_count"] = doc.get("word_count", 0)
-                if doc.get("title") and len(doc["title"]) > 3:
-                    src["title"] = doc["title"]
-                valid_sources.append(src)
-            else:
-                # Keep snippet as fallback text if full scrape failed
-                src["text"] = src.get("snippet", "")
-                src["word_count"] = len(src["text"].split())
-                valid_sources.append(src)
-
-        self.sources = valid_sources
-        await self.emit("log", f"Successfully ingested {len(self.sources)} verified content sources.")
+            text = (doc.get("text") or "").strip()
+            if not doc.get("success") or not text:
+                continue
+            extracted.append({**src, "title": doc.get("title") or src.get("title"),
+                                 "text": text, "word_count": len(text.split())})
+        await self.emit("log", f"Extracted {len(extracted)} of {len(raw_sources)} pages. Search snippets excluded.")
 
         # 4. Report Synthesis Phase
         await self.emit("status", "synthesizing")
@@ -113,7 +104,9 @@ class DeepResearchAgent:
         chunks: List[str] = []
         async for chunk in synthesizer.synthesize_stream(
             topic=self.topic,
-            sources=self.sources,
+            sources=extracted,
+            cited_sources=self.sources,
+            depth=self.depth,
             report_type=self.report_type,
             tone=self.tone
         ):

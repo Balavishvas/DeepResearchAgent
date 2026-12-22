@@ -9,7 +9,7 @@ Deep Research Agent is a final-year project that turns a research question into 
 | Live research | Choose a research depth, report format, tone, and search engine. Watch the agent plan queries, discover sources, extract text, and stream a draft. |
 | Research notebook | Reopen saved reports and their sources. Copy Markdown, download a Markdown file, or print to PDF. |
 | Architecture Diagram | Describe a system or process, generate a Mermaid flowchart, edit its source, and switch between horizontal and vertical layout. |
-| Figure export | Download SVG or PNG, or use **Print / PDF** for an A4 figure with the selected orientation. |
+| Figure export | Download SVG or PNG, copy SVG, or use **Print / PDF** for an A4 figure with the selected orientation. |
 | Model configuration | Use OpenAI, Gemini, Groq, DeepSeek, or a local Ollama model. |
 | Dashboard themes | Switch between Orange and Black. |
 
@@ -94,7 +94,7 @@ Open the [dashboard](http://127.0.0.1:8000/) or the [API documentation](http://1
 
 Open **Settings**, select a provider, and enter its API key and model name. For Ollama, start the local Ollama server and enter its URL and an installed model. You can also copy [`.env.example`](.env.example) to `.env` and configure your defaults there.
 
-Research can produce a template-based local draft when cloud synthesis is unavailable. Prompt-based diagram generation requires a working model configuration. The app displays numbered citations for source traceability. Review source passages before relying on a claim or a benchmark.
+Deep reports can cover eight sections. If no generated paragraphs pass the evidence checks, the app shows available source excerpts. Prompt-based diagram generation requires a working model configuration. The app displays numbered citations for source traceability. Review source passages before relying on a claim or a benchmark.
 
 ### Frontend development
 
