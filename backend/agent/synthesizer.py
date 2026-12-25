@@ -10,7 +10,9 @@ def normalize(value):
 
 
 def quantities(value):
-    return set(re.findall(r"[-+]?\d+(?:[.,]\d+)*(?:\s*%|\s+percent\b)?", value.lower()))
+    # Compare equivalent percentage spellings without treating bare counts as rates.
+    value = re.sub(r"(?<=\d)(?:\s*%|\s+percent\b)", "%", value.lower())
+    return set(re.findall(r"[-+]?\d+(?:[.,]\d+)*%?", value))
 
 
 SECTIONS = ("Overview", "Background and context", "How it works", "Findings",
