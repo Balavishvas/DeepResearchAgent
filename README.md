@@ -2,6 +2,14 @@
 
 Deep Research Agent is a final-year project that turns a research question into a cited report and a system description into an editable architecture diagram. The React dashboard shows research progress in real time, stores reports locally, and exports figures for use in project reports.
 
+[Research paper overview](docs/research.md) · [30-second citation demo (MP4)](docs/DeepResearchAgent.mp4) · [Contribute](CONTRIBUTING.md) · [MIT license](LICENSE)
+
+## Try the citation check
+
+If a passage reports “12 percent”, can the report cite it as “12%”? The citation filter accepts that spelling and rejects “18%” or a bare “12” against the same passage. A reader still needs to check what the number describes.
+
+After installing the backend dependencies, run `python -m unittest -v test_citations` from the repository root. The tests use local examples and simulated model responses.
+
 ## What it does
 
 | Feature | What you can do |
