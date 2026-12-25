@@ -66,3 +66,12 @@ class CitationTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("[1] [2]", report)
         self.assertIn("> [1] " + pages[1]["text"], report)
         self.assertIn("> [2] " + pages[0]["text"], report)
+
+    def test_percentage_notation(self):
+        from backend.agent.synthesizer import finding
+        bank = {1: (1, "The trial recorded an improvement of 12 percent over baseline.")}
+        for amount in ("12%", "12 %", "12 Percent", "18%", "12"):
+            with self.subTest(amount=amount):
+                line = json.dumps(dict(section="Findings", claim="Improvement of " + amount, evidence=[1]))
+                accepted = finding(line, bank, ("Findings",)) is not None
+                self.assertEqual(accepted, amount not in ("18%", "12"))
